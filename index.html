@@ -1412,4 +1412,13 @@ details.original img { margin-top: 10px; border-radius: 10px; display: block; }
 })();
 </script>
 
+<script>
+// Al entrar desde un clip (?c=N), el sándwich de "Lo nuevo" se abre en 3D al inicio (una vez por visita)
+addEventListener('load',function(){
+  var p=new URLSearchParams(location.search);
+  if(!(p.has('c')||p.has('C'))) return;
+  try{ if(sessionStorage.getItem('v3d_inicio')) return; sessionStorage.setItem('v3d_inicio','1'); }catch(e){}
+  setTimeout(function(){ var b=document.getElementById('ver3d'); if(b) b.click(); },700);
+});
+</script>
 </body></html>
