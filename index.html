@@ -15,6 +15,7 @@
 #visor3d .v3d-acciones .btn{ background:#FFFFFF; color:#111111; border-color:#FFFFFF; }
 #ver3d{ background:#FFFFFF; color:#111111; box-shadow:0 2px 8px rgba(0,0,0,.35); }
 </style>
+<style>/* Carta desde la hoja: agotados y aviso */ .item.agotado{opacity:.45} .item.agotado .item-p::after{content:" · agotado"} .cn-aviso{background:#151515;color:#fff;border-radius:12px;padding:10px 14px;margin:10px 0;font-weight:700}</style>
 </head><body>
 <title>Cara Negra Pedidos</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -836,6 +837,36 @@ details.original img { margin-top: 10px; border-radius: 10px; display: block; }
   const CREMAS = ['Pichicateada (de la casa)', 'Mayonesa', 'Ketchup', 'Mostaza', 'BBQ', 'Chimichurri', 'Rocoto diablo'];
   const ITEMS = {}; CARTA.forEach(c => c.items.forEach(i => ITEMS[i.id] = i));
 
+  // ---------- carta desde la hoja de Google "Carta Cara Negra" (la editan las encargadas) ----------
+  const HOJA = '1lnheZRljPzI-gbP2DYgQHqogNXHBxmzB5uLDeHTHS0s';
+  window.__cnHoja = function (d) {
+    try {
+      if (!d || d.status !== 'ok' || !d.table) return;
+      d.table.rows.forEach(r => {
+        const v = k => { const c = r.c && r.c[k]; return c && c.v != null ? c.v : ''; };
+        const id = String(v(0)).trim(); if (!id) return;
+        if (id === 'aviso') {
+          const t = String(v(3)).trim(); let av = $('cn-aviso');
+          if (t) { if (!av) { av = document.createElement('div'); av.id = 'cn-aviso'; av.className = 'cn-aviso'; const ref = $('tabs'); ref.parentNode.insertBefore(av, ref); } av.textContent = t; }
+          else if (av) av.remove();
+          return;
+        }
+        const i = ITEMS[id]; if (!i || !i.ui) return;
+        const el = i.ui.el;
+        const n = String(v(2)).trim(); if (n) { i.n = n; el.querySelector('.item-n').textContent = n; }
+        const ds = String(v(3)).trim(); let de = el.querySelector('.item-d');
+        if (ds) { if (!de) { de = document.createElement('div'); de.className = 'item-d'; el.querySelector('.item-n').after(de); } de.textContent = ds; i.d = ds; }
+        else if (de) { de.remove(); i.d = ''; }
+        let p = v(4); if (typeof p === 'string') p = parseFloat(p.replace(',', '.'));
+        if (isFinite(p) && p > 0 && p < 1000) { i.p = p; el.querySelector('.item-p').textContent = soles(p) + (i.promo && esJueves ? ' · hoy 2 x 30' : ''); }
+        const ag = /^s/i.test(String(v(5)).trim()); i.agotado = ag; el.classList.toggle('agotado', ag);
+        const mas = el.querySelector('.paso.mas'); if (mas) mas.disabled = ag;
+        if (ag && cant[id]) { cant[id] = 0; i.ui.k.textContent = '0'; i.ui.menos.disabled = true; el.classList.remove('lleva'); }
+      });
+      actualizar();
+    } catch (e) {}
+  };
+
   // ---------- funciones que el local puede activar o cambiar (ejemplos para la presentación) ----------
   const AJUSTES = {
     vip: { desde: 900, hasta: 999, beneficio: 'Atención preferente y eres de los primeros en probar nuestros platos nuevos.' },
@@ -935,6 +966,7 @@ details.original img { margin-top: 10px; border-radius: 10px; display: block; }
   ['nombre', 'direccion', 'referencia', 'notas'].forEach(id => $(id).addEventListener('input', actualizar));
   ['modo-recojo', 'modo-delivery'].forEach(id => $(id).addEventListener('change', () => { $('bloque-delivery').hidden = !$('modo-delivery').checked; actualizar(); }));
   actualizar();
+  (function () { const s = document.createElement('script'); s.src = 'https://docs.google.com/spreadsheets/d/' + HOJA + '/gviz/tq?tqx=out:json;responseHandler:__cnHoja&headers=1&_=' + Date.now(); document.head.appendChild(s); })();
 
   // ---------- acompañamientos: si pide un plato y no tiene papas o bebida, se lo sugerimos ----------
   function sugeridos() {
