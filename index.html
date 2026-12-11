@@ -1566,4 +1566,31 @@ addEventListener('load',function(){
   };
 })();
 </script>
+<!-- Cremas: preguntar antes de enviar si el pedido lleva sándwich o salchipapa y no eligió cremas -->
+<style>.cn-cr{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 4px}.cn-cr button{border:1.5px solid #151515;background:#fff;color:#151515;border-radius:999px;padding:8px 12px;font-weight:700;cursor:pointer}.cn-cr button[aria-pressed="true"]{background:#151515;color:#fff}</style>
+<script>
+(function(){
+  var env=document.getElementById('enviar'); if(!env) return;
+  var ok=false;
+  function llevaPlato(){ return !!document.querySelector('#sec-sandwiches .item.lleva, #sec-salchipapas .item.lleva'); }
+  function chips(){ return [].slice.call(document.querySelectorAll('#cremas .chip')); }
+  function tieneCremas(){ return chips().some(function(c){return c.getAttribute('aria-pressed')==='true';}); }
+  function enviar(){ ok=true; env.click(); setTimeout(function(){ok=false;},500); }
+  document.addEventListener('click',function(e){
+    if(ok || !e.target.closest || e.target.closest('#enviar')!==env) return;
+    if(env.getAttribute('aria-disabled')==='true' || !llevaPlato() || tieneCremas()) return;
+    var notas=document.getElementById('notas'); if(notas && /sin cremas/i.test(notas.value)) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    var ov=document.createElement('div'); ov.className='cn-ov'; ov.setAttribute('role','dialog');
+    ov.innerHTML='<div class="cn-card" style="margin-top:0"><h3>¿Con qué cremas lo quieres?</h3><div>Elige las que quieras:</div><div class="cn-cr"></div><div class="cn-btns"><button class="cn-b1" type="button">Enviar pedido</button><button class="cn-b2" type="button">Sin cremas</button></div></div>';
+    var box=ov.querySelector('.cn-cr');
+    chips().forEach(function(c){ var b=document.createElement('button'); b.type='button'; b.textContent=c.textContent; b.setAttribute('aria-pressed',c.getAttribute('aria-pressed'));
+      b.onclick=function(){ c.click(); b.setAttribute('aria-pressed',c.getAttribute('aria-pressed')); }; box.appendChild(b); });
+    ov.querySelector('.cn-b1').onclick=function(){ ov.remove(); enviar(); };
+    ov.querySelector('.cn-b2').onclick=function(){ if(notas){ notas.value=(notas.value.trim()?notas.value.trim()+'. ':'')+'Sin cremas'; notas.dispatchEvent(new Event('input',{bubbles:true})); } ov.remove(); enviar(); };
+    ov.addEventListener('click',function(ev){ if(ev.target===ov) ov.remove(); });
+    document.body.appendChild(ov);
+  },true);
+})();
+</script>
 </body></html>
