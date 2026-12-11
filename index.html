@@ -341,7 +341,7 @@ details.original img { margin-top: 10px; border-radius: 10px; display: block; }
     </div>
     <p class="aviso" id="recojo-info">Recoges en Av. Gregorio Albarracín 670 · <a target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&amp;destination=Cara%20Negra%2C%20Av.%20Gregorio%20Albarrac%C3%ADn%20670%2C%20Tacna">Cómo llegar</a></p>
     <div id="bloque-delivery" hidden class="pedido-delivery" style="display:grid;gap:12px">
-      <div class="campo"><label for="direccion">Dirección</label><input id="direccion" autocomplete="street-address" placeholder="Calle, número, urbanización"></div>
+      <div class="campo"><label for="direccion">Dirección</label><input id="direccion" autocomplete="street-address" placeholder="Calle, número, urbanización o enlace de Google Maps"></div>
       <div class="campo"><label for="referencia">Referencia</label><input id="referencia" placeholder="Por ejemplo: frente al parque"></div>
       <p class="aviso">El costo del delivery te lo confirma el restaurante por WhatsApp.</p>
     </div>
@@ -938,7 +938,7 @@ details.original img { margin-top: 10px; border-radius: 10px; display: block; }
     L.push(`Nombre: ${$('nombre').value.trim() || '______'}`);
     if ($('modo-delivery').checked) {
       L.push(`Delivery a: ${$('direccion').value.trim() || '______'}`);
-      const r = $('referencia').value.trim(); if (r) L.push(`Referencia: ${r}`);
+      const r = $('referencia').value.trim(); if (r) L.push(`Referencia: ${r}`); if (window.cnUbic) L.push(`Ubicación (Google Maps): ${window.cnUbic}`);
     } else L.push('Recojo en el local');
     const no = $('notas').value.trim(); if (no) L.push(`Notas: ${no}`);
     return L.join('\n');
@@ -946,7 +946,7 @@ details.original img { margin-top: 10px; border-radius: 10px; display: block; }
   function falta(c) {
     if (!c.n) return 'Agrega al menos un plato o bebida.';
     if (!$('nombre').value.trim()) return 'Escribe tu nombre.';
-    if ($('modo-delivery').checked && !$('direccion').value.trim()) return 'Escribe la dirección del delivery.';
+    if ($('modo-delivery').checked && !$('direccion').value.trim() && !window.cnUbic) return 'Escribe la dirección del delivery o usa tu ubicación.';
     return '';
   }
   function actualizar() {
@@ -1542,6 +1542,28 @@ addEventListener('load',function(){
   if(env) env.addEventListener('click',function(){ if(env.getAttribute('aria-disabled')==='true') return; ss.set('cn_enviado','1'); globo('recepcionado',TEXTOS.recepcionado); });
   function volver(){ if(document.visibilityState==='visible' && ss.get('cn_enviado')){ ss.del('cn_enviado'); setTimeout(function(){ globo('gracias',TEXTOS.gracias); },600); } }
   document.addEventListener('visibilitychange',volver); addEventListener('pageshow',volver);
+})();
+</script>
+<!-- Delivery: ubicación por GPS (enlace de Google Maps en el pedido) -->
+<style>.cn-ubic{margin-top:8px;border:0;border-radius:999px;padding:10px 14px;font-weight:700;background:#151515;color:#fff;cursor:pointer;font-size:.95rem}.cn-ubic-st{font-size:.85rem;margin-top:4px;opacity:.75}</style>
+<script>
+(function(){
+  var d=document.getElementById('direccion'); if(!d||!('geolocation' in navigator)) return;
+  var b=document.createElement('button'); b.type='button'; b.className='cn-ubic'; b.textContent='📍 Usar mi ubicación';
+  var st=document.createElement('div'); st.className='cn-ubic-st';
+  d.insertAdjacentElement('afterend',b); b.insertAdjacentElement('afterend',st);
+  b.onclick=function(){
+    st.textContent='Buscando tu ubicación…';
+    navigator.geolocation.getCurrentPosition(function(p){
+      var la=p.coords.latitude.toFixed(6), lo=p.coords.longitude.toFixed(6);
+      window.cnUbic='https://maps.google.com/?q='+la+','+lo;
+      st.textContent='✓ Ubicación agregada al pedido (precisión ±'+Math.round(p.coords.accuracy)+' m). Igual escribe tu dirección o referencia.';
+      b.textContent='📍 Actualizar mi ubicación';
+      d.dispatchEvent(new Event('input',{bubbles:true}));
+    },function(){
+      st.textContent='No se pudo obtener tu ubicación. Escribe tu dirección o pega un enlace de Google Maps.';
+    },{enableHighAccuracy:true,timeout:15000,maximumAge:0});
+  };
 })();
 </script>
 </body></html>
