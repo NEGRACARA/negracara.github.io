@@ -1526,7 +1526,7 @@ addEventListener('load',function(){
     ov.innerHTML='<div class="cn-card"><img class="cn-oveja" alt="Cara Negra"><h3>¡Hola! Soy Cara Negra</h3><div>Este clip es tuyo. Úsalo para:</div><ul><li>Cerrar tus bolsas de pan o de snacks</li><li>Sujetar tus notas y recibos</li><li>Separar las páginas de tu libro</li></ul><div>Y cada vez que lo escanees, llegas directo a nuestra carta.</div><div class="cn-btns"><button class="cn-b1" type="button">🔊 Escúchame</button><button class="cn-b2" type="button">Ver la carta</button></div></div>';
     ov.querySelector('img').src=OVEJA;
     var card=ov.querySelector('.cn-card');
-    ov.querySelector('.cn-b1').onclick=function(){ hablar('bienvenida',TEXTOS.bienvenida,card); };
+    ov.querySelector('.cn-b1').onclick=function(){ var nm=window.cnNombre; hablar('bienvenida', nm ? TEXTOS.bienvenida.replace('¡Hola!','¡Hola, '+nm+'!') : TEXTOS.bienvenida, card); };
     var cerrar=function(){ try{ if(audio)audio.pause(); speechSynthesis.cancel(); }catch(e){} ov.remove(); };
     ov.querySelector('.cn-b2').onclick=cerrar;
     ov.addEventListener('click',function(e){ if(e.target===ov) cerrar(); });
@@ -1591,6 +1591,50 @@ addEventListener('load',function(){
     ov.addEventListener('click',function(ev){ if(ev.target===ov) ov.remove(); });
     document.body.appendChild(ov);
   },true);
+})();
+</script>
+<!-- Cliente: recordar nombre, dirección y ubicación en su celular; bienvenida con su nombre -->
+<style>.cn-nom{margin:12px 0 2px}.cn-nom label{display:block;font-weight:700;margin-bottom:4px}.cn-nom input{width:100%;box-sizing:border-box;border:1.5px solid #151515;border-radius:12px;padding:10px 12px;font-size:1rem}</style>
+<script>
+(function(){
+  var K='cn_cliente', $=function(id){return document.getElementById(id);};
+  function get(){ try{ return JSON.parse(localStorage.getItem(K)||'{}')||{}; }catch(e){ return {}; } }
+  function set(){ try{ localStorage.setItem(K,JSON.stringify(c)); }catch(e){} }
+  function fire(el){ if(el) el.dispatchEvent(new Event('input',{bubbles:true})); }
+  var c=get(), nom=$('nombre'), dir=$('direccion'), ref=$('referencia'), md=$('modo-delivery'), mr=$('modo-recojo');
+  if(!nom) return;
+  // 1) Rellenar con lo guardado
+  if(c.nombre){ nom.value=c.nombre; window.cnNombre=c.nombre; }
+  if(c.dir && dir) dir.value=c.dir;
+  if(c.ref && ref) ref.value=c.ref;
+  if(c.delivery && md){ md.checked=true; md.dispatchEvent(new Event('change',{bubbles:true})); }
+  if(c.ubic){ window.cnUbic=c.ubic; var b=document.querySelector('.cn-ubic'), st=document.querySelector('.cn-ubic-st'); if(b) b.textContent='📍 Actualizar mi ubicación'; if(st) st.textContent='✓ Usaremos tu ubicación guardada. Tócalo si hoy estás en otro lugar.'; }
+  fire(nom);
+  // 2) Guardar cada cambio; el nombre nunca queda en blanco
+  nom.addEventListener('input',function(){ var v=nom.value.trim(); if(v){ c.nombre=v; window.cnNombre=v; set(); } });
+  nom.addEventListener('blur',function(){ if(!nom.value.trim() && c.nombre){ nom.value=c.nombre; fire(nom); } });
+  if(dir) dir.addEventListener('input',function(){ c.dir=dir.value.trim(); set(); });
+  if(ref) ref.addEventListener('input',function(){ c.ref=ref.value.trim(); set(); });
+  [md,mr].forEach(function(r){ if(r) r.addEventListener('change',function(){ c.delivery=!!(md&&md.checked); set(); }); });
+  var env=$('enviar'); if(env) env.addEventListener('click',function(){ if(window.cnUbic){ c.ubic=window.cnUbic; set(); } });
+  // 3) Bienvenida: la primera vez pide el nombre; si ya lo tiene, lo saluda
+  var card=document.querySelector('.cn-ov .cn-card');
+  if(card){
+    var h=card.querySelector('h3');
+    if(c.nombre){ h.textContent='¡Hola, '+c.nombre+'! Soy Cara Negra'; }
+    else {
+      var w=document.createElement('div'); w.className='cn-nom';
+      w.innerHTML='<label for="cn-nom-in">¿Cómo te llamas?</label><input id="cn-nom-in" autocomplete="given-name" placeholder="Tu nombre">';
+      card.insertBefore(w, card.querySelector('.cn-btns'));
+      var inp=w.querySelector('input');
+      inp.addEventListener('input',function(){ var v=inp.value.trim(); if(v){ c.nombre=v; window.cnNombre=v; set(); nom.value=v; fire(nom); h.textContent='¡Hola, '+v+'! Soy Cara Negra'; } });
+    }
+  } else if(c.nombre){
+    // Saludo corto al volver
+    var t=document.createElement('div'); t.className='cn-toast on'; t.style.pointerEvents='none';
+    var s=document.createElement('span'); s.textContent='¡Hola de nuevo, '+c.nombre+'! 👋'; t.appendChild(s); document.body.appendChild(t);
+    setTimeout(function(){ t.classList.remove('on'); setTimeout(function(){ t.remove(); },400); },3500);
+  }
 })();
 </script>
 </body></html>
