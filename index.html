@@ -1434,4 +1434,82 @@ addEventListener('load',function(){
   setTimeout(function(){ var b=document.getElementById('ver3d'); if(b) b.click(); },700);
 });
 </script>
+<!-- Cara Negra habla: voces (IA por ahora; luego audios grabados) -->
+<style>
+.cn-ov{position:fixed;inset:0;z-index:80;background:rgba(10,10,10,.78);display:flex;align-items:flex-end;justify-content:center;padding:16px}
+.cn-card{background:#F4F4F4;color:#151515;border-radius:22px;max-width:440px;width:100%;padding:18px 18px 16px;box-shadow:0 10px 40px rgba(0,0,0,.5);position:relative;margin:70px 0 8px}
+.cn-oveja{width:110px;height:auto;display:block;margin:-80px auto 6px;filter:drop-shadow(0 6px 10px rgba(0,0,0,.35));transform-origin:50% 90%}
+.cn-habla .cn-oveja,.cn-toast.cn-habla img{animation:cnHabla .32s ease-in-out infinite alternate}
+@keyframes cnHabla{from{transform:rotate(-3deg) scale(1)}to{transform:rotate(3deg) scale(1.04)}}
+.cn-card h3{margin:0 0 6px;font-size:1.15rem;text-align:center}
+.cn-card ul{margin:6px 0 12px;padding-left:20px;line-height:1.45}
+.cn-btns{display:flex;gap:8px;margin-top:14px}
+.cn-btns button{flex:1;border:0;border-radius:999px;padding:12px;font-weight:700;font-size:1rem;cursor:pointer}
+.cn-b1{background:#151515;color:#fff}.cn-b2{background:#d9d9d9;color:#151515}
+.cn-toast{position:fixed;left:12px;bottom:84px;z-index:85;display:flex;align-items:center;gap:8px;max-width:80vw;pointer-events:none;opacity:0;transform:translateY(10px);transition:.25s}
+.cn-toast.on{opacity:1;transform:none}
+.cn-toast img{width:56px;height:auto;filter:drop-shadow(0 3px 6px rgba(0,0,0,.4));transform-origin:50% 90%}
+.cn-toast span{background:#151515;color:#fff;border-radius:16px 16px 16px 4px;padding:9px 13px;font-weight:700;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+</style>
+<script>
+(function(){
+  // Para usar las voces grabadas: pon aquí la ruta del audio (ej. 'voces/bienvenida.mp3'). Vacío = voz de la IA.
+  var VOCES = { bienvenida:'', agregado:'', recepcionado:'', gracias:'' };
+  var TEXTOS = {
+    bienvenida:'¡Hola! Soy Cara Negra. Este clip es tuyo: úsalo para cerrar tus bolsas de pan o de snacks, para sujetar tus notas y recibos, o como separador de tu libro. Y cada vez que lo escanees, llegas directo a nuestra carta. ¡Bienvenido!',
+    agregado:['¡Genial!','¡Buena elección!','¡Riquísimo, agregado!','¡Eso suena delicioso!'],
+    recepcionado:'¡Pedido recepcionado! Te llevamos a WhatsApp para confirmarlo.',
+    gracias:'¡Gracias por su preferencia! Te esperamos pronto en Cara Negra.'
+  };
+  var OVEJA='data:image/png;base64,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';
+  var ls={get:function(k){try{return localStorage.getItem(k)}catch(e){return null}},set:function(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+  var ss={get:function(k){try{return sessionStorage.getItem(k)}catch(e){return null}},set:function(k,v){try{sessionStorage.setItem(k,v)}catch(e){}},del:function(k){try{sessionStorage.removeItem(k)}catch(e){}}};
+  var voz=null;
+  function elegirVoz(){ if(!('speechSynthesis' in window)) return; var vs=speechSynthesis.getVoices(), pref=['es-PE','es-419','es-US','es-MX','es-ES'];
+    for(var i=0;i<pref.length&&!voz;i++) voz=vs.filter(function(v){return v.lang.replace('_','-')===pref[i]})[0]||null;
+    if(!voz) voz=vs.filter(function(v){return /^es/i.test(v.lang)})[0]||null; }
+  if('speechSynthesis' in window){ elegirVoz(); speechSynthesis.onvoiceschanged=elegirVoz; }
+  var audio=null;
+  function hablar(clave,texto,el,alFin){
+    if(el) el.classList.add('cn-habla');
+    var fin=function(){ if(el) el.classList.remove('cn-habla'); if(alFin) alFin(); };
+    try{ if(audio){audio.pause();audio=null} if('speechSynthesis' in window) speechSynthesis.cancel(); }catch(e){}
+    if(VOCES[clave]){ audio=new Audio(VOCES[clave]); audio.onended=fin; audio.onerror=fin; audio.play().catch(fin); return; }
+    if(!('speechSynthesis' in window)){ setTimeout(fin,1800); return; }
+    var u=new SpeechSynthesisUtterance(texto); u.lang=voz?voz.lang:'es-PE'; if(voz) u.voice=voz; u.rate=1.05; u.pitch=1.1;
+    u.onend=fin; u.onerror=fin; speechSynthesis.speak(u);
+  }
+  var toast=null,tt=0;
+  function globo(clave,texto){
+    if(!toast){ toast=document.createElement('div'); toast.className='cn-toast'; toast.innerHTML='<img alt=""><span></span>'; toast.querySelector('img').src=OVEJA; document.body.appendChild(toast); }
+    toast.querySelector('span').textContent=texto; toast.classList.add('on'); clearTimeout(tt);
+    hablar(clave,texto,toast,function(){ clearTimeout(tt); tt=setTimeout(function(){toast.classList.remove('on')},900); });
+    tt=setTimeout(function(){toast.classList.remove('on')},6000);
+  }
+  // 1) Bienvenida: solo la primera vez que se escanea un clip en este celular
+  var p=new URLSearchParams(location.search);
+  if((p.has('c')||p.has('C')) && !ls.get('cn_bienvenida')){
+    ls.set('cn_bienvenida','1');
+    var ov=document.createElement('div'); ov.className='cn-ov'; ov.setAttribute('role','dialog');
+    ov.innerHTML='<div class="cn-card"><img class="cn-oveja" alt="Cara Negra"><h3>¡Hola! Soy Cara Negra</h3><div>Este clip es tuyo. Úsalo para:</div><ul><li>Cerrar tus bolsas de pan o de snacks</li><li>Sujetar tus notas y recibos</li><li>Separar las páginas de tu libro</li></ul><div>Y cada vez que lo escanees, llegas directo a nuestra carta.</div><div class="cn-btns"><button class="cn-b1" type="button">🔊 Escúchame</button><button class="cn-b2" type="button">Ver la carta</button></div></div>';
+    ov.querySelector('img').src=OVEJA;
+    var card=ov.querySelector('.cn-card');
+    ov.querySelector('.cn-b1').onclick=function(){ hablar('bienvenida',TEXTOS.bienvenida,card); };
+    var cerrar=function(){ try{ if(audio)audio.pause(); speechSynthesis.cancel(); }catch(e){} ov.remove(); };
+    ov.querySelector('.cn-b2').onclick=cerrar;
+    ov.addEventListener('click',function(e){ if(e.target===ov) cerrar(); });
+    document.body.appendChild(ov);
+  }
+  // 2) Al agregar un producto
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('button.paso.mas, #v3d-add'); if(!b) return;
+    globo('agregado',TEXTOS.agregado[Math.floor(Math.random()*TEXTOS.agregado.length)]);
+  });
+  // 3) Pedido recepcionado y 4) gracias al volver de WhatsApp
+  var env=document.getElementById('enviar');
+  if(env) env.addEventListener('click',function(){ if(env.getAttribute('aria-disabled')==='true') return; ss.set('cn_enviado','1'); globo('recepcionado',TEXTOS.recepcionado); });
+  function volver(){ if(document.visibilityState==='visible' && ss.get('cn_enviado')){ ss.del('cn_enviado'); setTimeout(function(){ globo('gracias',TEXTOS.gracias); },600); } }
+  document.addEventListener('visibilitychange',volver); addEventListener('pageshow',volver);
+})();
+</script>
 </body></html>
